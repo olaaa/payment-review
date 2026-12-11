@@ -6,6 +6,10 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+/**
+ * Таблица outbox. Она универсальная — для событий любых агрегатов сервиса
+ * (см. {@link OutboxEvent}); в этом сервисе агрегат только один — платёж.
+ */
 @Repository
 public class OutboxRepository {
 
