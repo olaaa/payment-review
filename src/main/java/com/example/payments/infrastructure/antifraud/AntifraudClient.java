@@ -41,6 +41,59 @@ public class AntifraudClient {
         this.retry = retryRegistry.retry(INSTANCE_NAME);
     }
 
+    /**
+     * Спросить решение антифрода. Цифры — из application.yml, экземпляры
+     * {@code antifraud}.
+     *
+     * <p><b>Обёртки.</b> Три {@link Supplier}, каждый следующий оборачивает
+     * предыдущий: {@code call} — один HTTP-вызов; {@code withCircuitBreaker} —
+     * вызов через Circuit Breaker; {@code withRetry} — всё это с повторами.
+     * Вызов {@code withRetry.get()} раскручивает цепочку снаружи внутрь:
+     * Retry → Circuit Breaker → HTTP. Поэтому Circuit Breaker видит
+     * каждую попытку отдельно, а не один итог трёх попыток.
+     *
+     * <p><b>Тайм-ауты одной попытки</b> ({@link AntifraudClientConfig}):
+     * установка соединения — до 1 с, ожидание ответа — до 2 с.
+     * Превышение — {@code ResourceAccessException}.
+     *
+     * <p><b>Повторы (Retry).</b>
+     * <ul>
+     *   <li>Попыток всего 3: первая и два повтора ({@code max-attempts: 3}).</li>
+     *   <li>Пауза растёт экспоненциально: 200 мс перед второй попыткой,
+     *       400 мс перед третьей ({@code wait-duration: 200ms},
+     *       множитель 2).</li>
+     *   <li>Повторяются только сбои, которые могут пройти сами: сеть
+     *       и тайм-ауты ({@code ResourceAccessException}), ответы 5xx
+     *       ({@code HttpServerErrorException}), пустой ответ
+     *       ({@link AntifraudEmptyResponseException}). Ответ 4xx не
+     *       повторяется: тот же запрос получит тот же отказ. Открытый
+     *       Circuit Breaker тоже не повторяется.</li>
+     *   <li>Худший случай по времени: три тайм-аута ответа по 2 с и паузы
+     *       0,2 + 0,4 с — около 6,6 с.</li>
+     * </ul>
+     *
+     * <p><b>Circuit Breaker.</b>
+     * <ul>
+     *   <li>CLOSED (замкнут, вызовы идут): считает исходы последних
+     *       10 вызовов ({@code sliding-window-size: 10}, окно по числу
+     *       вызовов). Неудача — любое исключение, в том числе 4xx.</li>
+     *   <li>Размыкается (OPEN), когда в окне не меньше 5 вызовов
+     *       ({@code minimum-number-of-calls: 5}) и неудачных среди них
+     *       50% и больше ({@code failure-rate-threshold: 50}). Пример:
+     *       два платежа подряд по три неудачные попытки — 6 неудач
+     *       из 6, цепь разомкнута.</li>
+     *   <li>OPEN 10 с ({@code wait-duration-in-open-state: 10s}): вызовы
+     *       в антифрод не идут, сразу {@code CallNotPermittedException}.</li>
+     *   <li>После 10 с следующий вызов переводит в HALF_OPEN (полуоткрыт):
+     *       пропускаются 2 пробных вызова
+     *       ({@code permitted-number-of-calls-in-half-open-state: 2}).
+     *       Неудачных 50% и больше — снова OPEN на 10 с, иначе CLOSED.</li>
+     * </ul>
+     *
+     * <p><b>Итог.</b> Решение получено — вернуть его. Нет решения после всех
+     * попыток или цепь разомкнута — {@link AntifraudUnavailableException}:
+     * платёж не проводится (fail-closed), клиент получит 503.
+     */
     public AntifraudDecision check(AntifraudCheck antifraudCheck) {
         Supplier<AntifraudDecision> call = () -> callAntifraud(antifraudCheck);
         Supplier<AntifraudDecision> withCircuitBreaker =

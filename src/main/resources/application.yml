@@ -29,6 +29,7 @@ resilience4j:
   retry:
     instances:
       antifraud:
+        # 3 попытки: первая и два повтора, паузы 200 мс и 400 мс
         max-attempts: 3
         wait-duration: 200ms
         enable-exponential-backoff: true
@@ -41,6 +42,9 @@ resilience4j:
   circuitbreaker:
     instances:
       antifraud:
+        # Окно — последние 10 вызовов; размыкается, если среди не менее 5
+        # вызовов неудачных 50% и больше; разомкнут 10 с, потом 2 пробных
+        sliding-window-type: COUNT_BASED
         sliding-window-size: 10
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
