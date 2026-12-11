@@ -13,20 +13,4 @@ public record NewPayment(
         BigDecimal amount,
         String currency,
         String cardToken) {
-
-    /* Токен печатается замаскированным: record по умолчанию выводит все поля */
-    @Override
-    public String toString() {
-        return "NewPayment[accountId=" + accountId
-                + ", amount=" + amount
-                + ", currency=" + currency
-                + ", cardToken=****" + lastFour(cardToken) + "]";
-    }
-
-    private static String lastFour(String value) {
-        if (value == null || value.length() <= 4) {
-            return "";
-        }
-        return value.substring(value.length() - 4);
-    }
 }

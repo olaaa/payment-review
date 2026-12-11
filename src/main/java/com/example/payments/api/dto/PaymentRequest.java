@@ -26,10 +26,4 @@ public record PaymentRequest(
     public NewPayment toNewPayment() {
         return new NewPayment(accountId, amount, currency, cardToken);
     }
-
-    /* Токен в логах — только последние 4 символа */
-    @Override
-    public String toString() {
-        return toNewPayment().toString();
-    }
 }

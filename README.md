@@ -78,7 +78,7 @@ public class PaymentController {
 3. **`double` для денег** — `BigDecimal` в Java и `NUMERIC(19, 2)` в базе.
 4. **Магическое число `1.015`** — комиссия в настройке `payment.fee-rate`, расчёт в `FeeCalculator` с банковским округлением `RoundingMode.HALF_EVEN` (тест `FeeCalculatorTest`: `3.00 × 0.015 = 0.045 → 0.04`, `HALF_UP` дал бы `0.05`).
 5. **Нет валидации** — Jakarta Bean Validation на `PaymentRequest` (`@NotBlank`, `@Positive`, `@Digits(fraction = 2)`, код валюты `[A-Z]{3}`) и на заголовке `Idempotency-Key`; ошибка — `400`.
-6. **`System.out.println` и номер карты в логе** — логгер SLF4J. В сервис приходит не номер карты, а токен карты от сервиса токенизации (PCI DSS); `toString()` у `PaymentRequest` и `NewPayment` переопределён и печатает только последние 4 символа токена: по умолчанию record выводит все поля.
+6. **`System.out.println` и номер карты в логе** — логгер SLF4J. Номера карты в сервисе больше нет: приходит токен карты от сервиса токенизации (PCI DSS), и в лог попасть нечему.
 7. **`e.getMessage()` клиенту и `500` на всё** — `ApiExceptionHandler` (`@RestControllerAdvice`): ответы в формате `ProblemDetail` (RFC 9457) с общим текстом, у каждой ситуации свой статус, стектрейс — в лог.
 8. **`@Transactional` через `this`** — транзакционный метод в отдельном бине `PaymentCompleter`, вызов идёт через прокси.
 9. **HTTP-вызов внутри транзакции** — антифрод вызывается вне транзакции; в транзакции `PaymentCompleter.complete` только смена статуса и запись события в outbox.
