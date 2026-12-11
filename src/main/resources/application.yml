@@ -37,7 +37,7 @@ resilience4j:
         retry-exceptions:
           - org.springframework.web.client.ResourceAccessException
           - org.springframework.web.client.HttpServerErrorException
-          - com.example.payments.antifraud.AntifraudEmptyResponseException
+          - com.example.payments.infrastructure.antifraud.AntifraudEmptyResponseException
   circuitbreaker:
     instances:
       antifraud:

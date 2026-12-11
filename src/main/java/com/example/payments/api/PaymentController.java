@@ -1,9 +1,12 @@
 package com.example.payments.api;
 
-import com.example.payments.payment.Payment;
-import com.example.payments.payment.PaymentResult;
-import com.example.payments.payment.PaymentService;
-import com.example.payments.payment.PaymentStatus;
+import com.example.payments.api.dto.PaymentRequest;
+import com.example.payments.api.dto.PaymentResponse;
+import com.example.payments.api.error.PaymentRejectedException;
+import com.example.payments.application.service.PaymentService;
+import com.example.payments.domain.model.Payment;
+import com.example.payments.domain.model.PaymentResult;
+import com.example.payments.domain.value.PaymentStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,8 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/payments")
 public class PaymentController {
 
-    static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
-    static final String REPLAYED_HEADER = "Idempotent-Replayed";
+    public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+    public static final String REPLAYED_HEADER = "Idempotent-Replayed";
 
     private final PaymentService paymentService;
 

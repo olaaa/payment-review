@@ -2,8 +2,8 @@ package com.example.payments.api;
 
 import static com.example.payments.support.PaymentJson.payment;
 import static org.assertj.core.api.Assertions.assertThat;
-
 import com.example.payments.support.AbstractIntegrationTest;
+import com.example.payments.support.PaymentJson;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;

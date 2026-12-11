@@ -4,6 +4,18 @@
 
 Стек: Java 25, Spring Boot 4.2 (Spring MVC, виртуальные потоки), `JdbcClient` без JPA, PostgreSQL 18, Flyway, Kafka, Resilience4j. Тесты — Testcontainers: PostgreSQL, Kafka и WireMock вместо антифрода.
 
+## Структура пакетов
+
+Код разложен по слоям, пакет `com.example.payments`:
+
+- `api` — `PaymentController`; `api.dto` — тела запроса и ответа; `api.error` — `ApiExceptionHandler` и исключения, которые знает только веб-слой;
+- `application.service` — `PaymentService` (сценарий платежа) и `PaymentCompleter` (транзакция проведения); `application.support` — `FeeCalculator`, `RequestFingerprint`;
+- `domain.model` — `Payment`, `NewPayment`, `PaymentResult`; `domain.value` — `PaymentStatus`, `AntifraudDecision`; `domain.exception` — бизнес-исключения;
+- `infrastructure.repository` — `PaymentRepository`, `OutboxRepository` на `JdbcClient`; `infrastructure.antifraud` — HTTP-клиент антифрода с Resilience4j; `infrastructure.outbox` — `OutboxPublisher`;
+- `config` — классы `@ConfigurationProperties`.
+
+Тесты лежат в тех же пакетах, общая обвязка (контейнеры, заглушка антифрода, базовый класс) — в `support`.
+
 ## Исходный код
 
 ```java
@@ -62,7 +74,7 @@ public class PaymentController {
 ## Что исправлено и где
 
 1. **Внедрение в поля** — везде внедрение через конструктор, поля `final`.
-2. **Всё в контроллере** — разнесено по слоям: `PaymentController` принимает запрос и отдаёт ответ, `PaymentService` — логика платежа, `PaymentRepository` и `OutboxRepository` — база, `AntifraudClient` — вызов антифрода, `OutboxPublisher` — публикация в Kafka.
+2. **Всё в контроллере** — разнесено по слоям (раздел «Структура пакетов»): `PaymentController` принимает запрос и отдаёт ответ, `PaymentService` — логика платежа, `PaymentRepository` и `OutboxRepository` — база, `AntifraudClient` — вызов антифрода, `OutboxPublisher` — публикация в Kafka.
 3. **`double` для денег** — `BigDecimal` в Java и `NUMERIC(19, 2)` в базе.
 4. **Магическое число `1.015`** — комиссия в настройке `payment.fee-rate`, расчёт в `FeeCalculator` с банковским округлением `RoundingMode.HALF_EVEN` (тест `FeeCalculatorTest`: `3.00 × 0.015 = 0.045 → 0.04`, `HALF_UP` дал бы `0.05`).
 5. **Нет валидации** — Jakarta Bean Validation на `PaymentRequest` (`@NotBlank`, `@Positive`, `@Digits(fraction = 2)`, код валюты `[A-Z]{3}`) и на заголовке `Idempotency-Key`; ошибка — `400`.
