@@ -19,6 +19,25 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * Ошибки — в формате ProblemDetail (RFC 9457). Клиенту — общий текст,
  * подробности и стектрейс — в лог. Встроенные ошибки Spring MVC
  * (валидация, нет заголовка, кривой JSON) — 400 из базового класса.
+ *
+ * <p>Все статусы API платежей в одном месте:
+ * <ul>
+ *   <li>{@code 200 OK} — {@code GET /payments/{id}}: платёж найден.</li>
+ *   <li>{@code 201 CREATED} — {@code POST /payments}: платёж проведён;
+ *       заголовок {@code Location} с адресом платежа. Повтор с тем же
+ *       ключом — тоже 201 и {@code Idempotent-Replayed: true}.</li>
+ *   <li>{@code 400 BAD_REQUEST} — неверный запрос: не прошла валидация,
+ *       нет заголовка {@code Idempotency-Key}, тело не разбирается как JSON.</li>
+ *   <li>{@code 404 NOT_FOUND} — платежа с таким {@code id} нет.</li>
+ *   <li>{@code 409 CONFLICT} — запрос с этим ключом ещё обрабатывается;
+ *       заголовок {@code Retry-After}.</li>
+ *   <li>{@code 422 UNPROCESSABLE_CONTENT} — запрос понятен, но выполнить
+ *       его нельзя: ключ идемпотентности уже использован для других данных
+ *       или антифрод отклонил платёж.</li>
+ *   <li>{@code 500 INTERNAL_SERVER_ERROR} — непредвиденная ошибка сервиса.</li>
+ *   <li>{@code 503 SERVICE_UNAVAILABLE} — антифрод недоступен, платёж не
+ *       проведён; заголовок {@code Retry-After}, повторить с тем же ключом.</li>
+ * </ul>
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
