@@ -1,7 +1,7 @@
 package com.example.payments.infrastructure.antifraud;
 
 /**
- * Антифрод ответил 2xx без решения. Считается сбоем вызова:
+ * Антифрод ответил 2xx с пустым телом вместо true или false. Считается сбоем вызова:
  * повторяется и учитывается Circuit Breaker.
  */
 public class AntifraudEmptyResponseException extends RuntimeException {

@@ -3,7 +3,6 @@ package com.example.payments.infrastructure.antifraud;
 import com.example.payments.domain.exception.AntifraudUnavailableException;
 import com.example.payments.domain.value.AntifraudDecision;
 import com.example.payments.infrastructure.antifraud.dto.AntifraudCheck;
-import com.example.payments.infrastructure.antifraud.dto.AntifraudResponse;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -110,17 +109,22 @@ public class AntifraudClient {
         }
     }
 
+    /* Контракт антифрода чужой и не меняется: в ответе true или false.
+       Внутри сервиса ответ переводится в AntifraudDecision */
     private AntifraudDecision callAntifraud(AntifraudCheck antifraudCheck) {
-        AntifraudResponse response = antifraudRestClient.post()
+        Boolean approved = antifraudRestClient.post()
                 .uri("/check")
                 .body(antifraudCheck)
                 .retrieve()
-                .body(AntifraudResponse.class);
-        /* Пустое тело не превращается в NullPointerException
-           при распаковке Boolean, как в исходном коде */
-        if (response == null || response.decision() == null) {
+                .body(Boolean.class);
+        /* Пустое тело — null; в исходном коде здесь был
+           NullPointerException при распаковке !approved */
+        if (approved == null) {
             throw new AntifraudEmptyResponseException();
         }
-        return response.decision();
+        if (approved) {
+            return AntifraudDecision.APPROVED;
+        }
+        return AntifraudDecision.REJECTED;
     }
 }

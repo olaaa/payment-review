@@ -23,15 +23,15 @@ public class AntifraudStub {
     }
 
     public void approve() {
-        respondWith(200, "{\"decision\":\"APPROVED\"}", 0);
+        respondWith(200, "true", 0);
     }
 
     public void approveAfter(int delayMillis) {
-        respondWith(200, "{\"decision\":\"APPROVED\"}", delayMillis);
+        respondWith(200, "true", delayMillis);
     }
 
     public void reject() {
-        respondWith(200, "{\"decision\":\"REJECTED\"}", 0);
+        respondWith(200, "false", 0);
     }
 
     public void failWithServerError() {
@@ -39,7 +39,7 @@ public class AntifraudStub {
     }
 
     public void respondWithEmptyBody() {
-        respondWith(200, "{}", 0);
+        respondWith(200, "", 0);
     }
 
     /* Сколько раз сервис позвонил в антифрод */
